@@ -1,0 +1,45 @@
+Bootstrap: docker
+From: python:3.11-slim
+
+%labels
+    org.opencontainers.image.dataset="CIFAR-10"
+    org.opencontainers.image.defense_stage="during_training"
+    org.opencontainers.image.defense_type="distributional_discrepancy"
+
+%post
+    set -e
+    apt-get update
+    apt-get install -y --no-install-recommends tini
+    rm -rf /var/lib/apt/lists/*
+
+    # Python deps for DAD
+    pip install --no-cache-dir \
+        torch torchvision \
+        numpy \
+        scipy \
+        scikit-learn \
+        pillow \
+        tqdm \
+        torchattacks
+
+    mkdir -p /app
+
+%files
+    train.py        /app/train.py
+    utils.py        /app/utils.py
+    config_model.py /app/config_model.py
+    models          /app/models
+    dataset         /app/dataset
+    data            /app/data
+    adv_data        /app/adv_data
+
+%environment
+    export PYTHONUNBUFFERED=1
+    export PIP_NO_CACHE_DIR=1
+
+%runscript
+    exec /usr/bin/tini -- python /app/train.py \
+        --input-dir /data \
+        --output /output \
+        --data CIFAR10 \
+        --model resnet20

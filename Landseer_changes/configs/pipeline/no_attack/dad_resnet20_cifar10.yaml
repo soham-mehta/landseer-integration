@@ -1,0 +1,39 @@
+dataset:
+  name: cifar10
+  variant: poisoned
+  link: https://www.cs.toronto.edu/~kriz/cifar-10-python.tar.gz
+  format: pickle
+  sha1: c58f30108f718f92721af3b95e74349a
+
+model:
+  script: configs/model/config_model_resnet20.py
+  framework: pytorch
+  params: {}
+
+pipeline:
+  pre_training:
+    tools: []
+    noop:
+      name: pre_noop
+      container:
+        image: docker://ghcr.io/landseer-project/pre_noop:v1
+        command: python main.py
+
+  during_training:
+    tools:
+      - name: dad_during_training_cifar10
+        container:
+          image: oras://ghcr.io/landseer-project/dad_during_training_cifar10:v1
+          command: python /app/train.py --input-dir /data --data CIFAR10 --model resnet20
+    noop:
+      name: in_noop
+      container:
+        image: docker://ghcr.io/landseer-project/in_noop:v5
+        command: python main.py
+
+  post_training:
+    tools: []
+
+  deployment:
+    tools: []
+
